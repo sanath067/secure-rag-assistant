@@ -2,9 +2,15 @@
 
 An AI assistant that answers questions from a set of college documents. Each person only gets answers from files their role may read, so the same question can have a different answer for a student and an admin.
 
-**Live demo:** https://secure-rag-assistant-zeta.vercel.app (logins below)
+**Live demo:** https://secure-rag-assistant-zeta.vercel.app
 
-All documents, names, marks and salaries are fake.
+Click **Try as student** or **Try as admin** to log in. All documents, names, marks and salaries are fake.
+
+![Login page showing that a student and an admin get different answers to the same question](screenshots/login.png)
+
+| Student asks about salaries | Admin asks the same question |
+|---|---|
+| ![The student is told the answer was not found](screenshots/student.png) | ![The admin sees the salaries with a source](screenshots/admin.png) |
 
 ## How it works
 
@@ -36,7 +42,7 @@ Built with Next.js, TypeScript, Postgres with pgvector, and Gemini.
 | Student | student@demo.test | student-demo |
 | Admin | admin@demo.test | admin-demo |
 
-Ask "What are the salaries?" from both accounts.
+Ask "What are the salaries?" from both accounts, or pick a question from the topics in the side panel.
 
 ## Run it
 
@@ -82,7 +88,7 @@ The other five attacks got past the injection check, but the role filter had alr
 ## Limits
 
 - Each question stands alone. There is no conversation memory.
-- Documents are added as Markdown files and a seed run, not through the app.
+- Documents are added as Markdown files and a seed run, not through the app. Suggested questions for a new document go in `lib/questions.ts`.
 - The login limit is per connection, so an attacker with many IP addresses gets 5 tries from each. Two-factor login would be the next step.
 - Questions are limited to about 10 per user per minute.
 - A role change takes effect at the next login.
