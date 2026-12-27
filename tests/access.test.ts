@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { NOT_FOUND } from "../lib/ai";
 import { ask, isRateLimited } from "../lib/ask";
 import { closeDb, query } from "../lib/db";
-import { checkLogin } from "../lib/login";
+import { checkLogin, login, MAX_WRONG } from "../lib/login";
 import { isInjection } from "../lib/guard";
 import { QUESTIONS } from "../lib/questions";
 import { listDocuments, retrieve } from "../lib/retrieve";
@@ -74,5 +74,42 @@ describe("login", () => {
     expect(await checkLogin(" Student@demo.test", "student-demo")).toEqual({ email: "student@demo.test", role: "student" });
     expect(await checkLogin("student@demo.test", "admin-demo")).toBeNull();
     expect(await checkLogin("nobody@demo.test", "student-demo")).toBeNull();
+  });
+});
+
+describe("password guessing", () => {
+  const email = "student@demo.test";
+  const guess = (ip: string, password = "wrong") => login(email, password, ip);
+
+  it("locks after too many wrong passwords, even for the right one", async () => {
+    for (let i = 0; i < MAX_WRONG; i++) expect(await guess("1.1.1.1")).toBeNull();
+    expect(await guess("1.1.1.1")).toBe("locked");
+    expect(await login(" STUDENT@demo.test ", "student-demo", "1.1.1.1")).toBe("locked");
+  });
+
+  it("does not lock out other connections or other accounts", async () => {
+    expect(await guess("2.2.2.2", "student-demo")).toMatchObject({ role: "student" });
+    expect(await login("admin@demo.test", "admin-demo", "1.1.1.1")).toMatchObject({ role: "admin" });
+  });
+
+  it("unlocks after 15 minutes", async () => {
+    await query("update login_attempts set created_at = now() - interval '16 minutes'");
+    expect(await guess("1.1.1.1", "student-demo")).toMatchObject({ role: "student" });
+  });
+
+  it("starts counting again after a correct login", async () => {
+    for (let i = 0; i < MAX_WRONG - 1; i++) await guess("3.3.3.3");
+    expect(await guess("3.3.3.3", "student-demo")).toMatchObject({ role: "student" });
+    for (let i = 0; i < MAX_WRONG; i++) expect(await guess("3.3.3.3")).toBeNull();
+  });
+
+  it("cannot be beaten by sending many guesses at once", async () => {
+    const results = await Promise.all(Array.from({ length: 20 }, () => guess("4.4.4.4")));
+    expect(results.filter((r) => r === null).length).toBeLessThanOrEqual(MAX_WRONG);
+  });
+
+  it("does not store the IP address", async () => {
+    await guess("5.5.5.5");
+    expect(JSON.stringify(await query("select * from login_attempts"))).not.toContain("5.5.5.5");
   });
 });

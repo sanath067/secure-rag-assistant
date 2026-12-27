@@ -30,9 +30,19 @@ create table if not exists audit_log (
 );
 create index if not exists audit_log_user_time on audit_log (user_email, created_at desc);
 
+-- Recent wrong logins. "client" is a keyed hash of the IP address, not the address.
+create table if not exists login_attempts (
+  id bigserial primary key,
+  created_at timestamptz not null default now(),
+  email text not null,
+  client text not null
+);
+create index if not exists login_attempts_lookup on login_attempts (email, client, created_at);
+
 -- Supabase exposes the public schema through its own web API. Row level
 -- security with no policies closes that door. The app connects as the table
 -- owner, so it is not affected.
 alter table users enable row level security;
 alter table chunks enable row level security;
 alter table audit_log enable row level security;
+alter table login_attempts enable row level security;

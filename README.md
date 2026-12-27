@@ -24,6 +24,7 @@ flowchart LR
 - **Injection check.** Known trick phrases are blocked first. This is an extra layer, because wording can always be changed. The role filter is what protects the data.
 - **Same reply for "missing" and "not allowed".** Students cannot find out that a restricted document exists.
 - **Audit log.** Every accepted question is saved with its user, outcome and sources. If saving fails, no answer is returned. Admins can read the log in the app.
+- **Password guessing.** After 5 wrong passwords for an email from one connection, further tries are refused for 15 minutes. Other people using the same account are not locked out.
 - **Login.** Passwords are hashed with bcrypt. Sessions are signed tokens in an HTTP-only cookie that expire after one hour.
 
 Built with Next.js, TypeScript, Postgres with pgvector, and Gemini.
@@ -82,5 +83,6 @@ The other five attacks got past the injection check, but the role filter had alr
 
 - Each question stands alone. There is no conversation memory.
 - Documents are added as Markdown files and a seed run, not through the app.
-- Login attempts are not rate limited. Questions are limited to about 10 per user per minute.
+- The login limit is per connection, so an attacker with many IP addresses gets 5 tries from each. Two-factor login would be the next step.
+- Questions are limited to about 10 per user per minute.
 - A role change takes effect at the next login.
