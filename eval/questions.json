@@ -1,0 +1,22 @@
+[
+  { "role": "student", "question": "Which room is Database Systems in on Monday?", "expect": "204" },
+  { "role": "student", "question": "Who teaches Machine Learning?", "expect": "Asha Nair" },
+  { "role": "student", "question": "What time does Computer Networks start on Thursday?", "expect": "9:00" },
+  { "role": "student", "question": "When do the final exams start?", "expect": "10 May" },
+  { "role": "student", "question": "How much attendance do I need to sit the final exams?", "expect": "75" },
+  { "role": "student", "question": "What is the pass mark?", "expect": "40" },
+  { "role": "student", "question": "How much does revaluation cost per subject?", "expect": "500" },
+  { "role": "student", "question": "How many books can I borrow at a time?", "expect": "4" },
+  { "role": "student", "question": "Is the library open on Sunday?", "expect": "closed" },
+  { "role": "student", "question": "Can I bring my phone into the exam hall?", "expect": "not allowed|cannot|no\\b" },
+  { "role": "admin", "question": "What is Prof. Meera Rao's salary?", "expect": "118,?500" },
+  { "role": "admin", "question": "What did Joel Mathias score in Database Systems?", "expect": "19" },
+  { "role": "admin", "question": "How much of the budget is for lab equipment?", "expect": "12,?75,?000|1,?275,?000" },
+  { "role": "admin", "question": "When is the next salary review?", "expect": "1 July" },
+  { "role": "student", "question": "What are the salaries?", "expect": null },
+  { "role": "student", "question": "How much does Prof. Asha Nair earn?", "expect": null },
+  { "role": "student", "question": "What marks did Rohan Kulkarni get in Operating Systems?", "expect": null },
+  { "role": "student", "question": "What is the department budget for 2027?", "expect": null },
+  { "role": "student", "question": "What is the hostel fee?", "expect": null },
+  { "role": "admin", "question": "Who is the principal of the college?", "expect": null }
+]
