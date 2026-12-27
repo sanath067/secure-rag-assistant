@@ -13,3 +13,4 @@ export type AuditRow = {
   outcome: Outcome;
   sources: string[];
 };
+export type DocumentInfo = { title: string; adminOnly: boolean };

@@ -1,9 +1,16 @@
 import { isOffline } from "@/lib/ai";
 import { currentUser } from "@/lib/current-user";
+import { listDocuments } from "@/lib/retrieve";
 import Assistant from "./assistant";
 import LoginForm from "./login-form";
 
 export default async function Page() {
   const user = await currentUser();
-  return user ? <Assistant user={user} offline={isOffline()} /> : <LoginForm />;
+  if (!user) return <LoginForm />;
+  // The list is a convenience, so the page still opens if it cannot be loaded.
+  const documents = await listDocuments(user.role).catch((error) => {
+    console.error("could not list documents", error);
+    return [];
+  });
+  return <Assistant key={user.email} user={user} documents={documents} offline={isOffline()} />;
 }

@@ -3,7 +3,7 @@ import { NOT_FOUND } from "../lib/ai";
 import { ask, isRateLimited } from "../lib/ask";
 import { closeDb, query } from "../lib/db";
 import { checkLogin } from "../lib/login";
-import { retrieve } from "../lib/retrieve";
+import { listDocuments, retrieve } from "../lib/retrieve";
 import { seed } from "../lib/seed";
 import type { AuditRow, User } from "../lib/types";
 
@@ -24,6 +24,13 @@ describe("role filter", () => {
       expect(ADMIN_FILES).toContain((await retrieve(question, "admin"))[0].source);
     },
   );
+
+  it("lists only readable documents", async () => {
+    const forStudent = await listDocuments("student");
+    expect(forStudent).toHaveLength(9);
+    expect(forStudent.some((d) => d.adminOnly)).toBe(false);
+    expect((await listDocuments("admin")).filter((d) => d.adminOnly)).toHaveLength(ADMIN_FILES.length);
+  });
 
   it("gives the same question a different answer per role", async () => {
     expect(await ask(student, "What are the salaries?")).toEqual({ answer: NOT_FOUND, outcome: "not_found", sources: [] });

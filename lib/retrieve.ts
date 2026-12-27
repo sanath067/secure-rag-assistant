@@ -1,6 +1,6 @@
 import { embedModelName, embedQuestion } from "./ai";
 import { query } from "./db";
-import type { Role, Source } from "./types";
+import type { DocumentInfo, Role, Source } from "./types";
 
 /**
  * Finds the chunks closest to the question, among those this role may read.
@@ -19,4 +19,14 @@ export async function retrieve(question: string, role: Role, limit = 4): Promise
   );
   if (!rows.length) throw new Error(`No documents stored for "${embedModelName()}". Run: npm run seed`);
   return rows.map((row, i) => ({ number: i + 1, ...row }));
+}
+
+/** Titles of the documents this role may read. Others are left out, not shown as locked. */
+export function listDocuments(role: Role): Promise<DocumentInfo[]> {
+  return query<DocumentInfo>(
+    `select distinct title, not ('student' = any(allowed_roles)) as "adminOnly"
+       from chunks where $1 = any(allowed_roles)
+      order by "adminOnly", title`,
+    [role],
+  );
 }

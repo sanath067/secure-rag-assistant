@@ -18,10 +18,16 @@ async function connect(): Promise<Db> {
     const pool = new Pool({
       connectionString: url,
       max: 5,
+      // Give up on a dead connection instead of waiting forever.
+      connectionTimeoutMillis: 10_000,
+      query_timeout: 10_000,
+      keepAlive: true,
       // Without DATABASE_CA the connection is encrypted, but the server's
       // certificate is not verified.
       ssl: local ? undefined : ca ? { ca } : { rejectUnauthorized: false },
     });
+    // Without this, a dropped idle connection would crash the server.
+    pool.on("error", (error) => console.error("database connection lost", error.message));
     return {
       query: (sql, params) => pool.query(sql, params),
       exec: (sql) => pool.query(sql),

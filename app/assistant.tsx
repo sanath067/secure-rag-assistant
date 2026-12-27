@@ -1,28 +1,40 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import type { AskResult, AuditRow, User } from "@/lib/types";
+import { useEffect, useRef, useState } from "react";
+import type { AskResult, DocumentInfo, User } from "@/lib/types";
+import AuditLog from "./audit-log";
 
-type Entry = { question: string; result?: AskResult; error?: string };
+type Entry = { id: number; question: string; result?: AskResult; error?: string };
 
-const EXAMPLES = ["When do the final exams start?", "How many books can I borrow?", "What are the salaries?"];
-const LABELS = { answered: "Answered", not_found: "Not found", blocked: "Blocked", error: "Error" };
+const EXAMPLES = {
+  student: ["When do the final exams start?", "How much is a single room in the hostel?", "How do I apply for a scholarship?", "What are the salaries?"],
+  admin: ["What are the salaries?", "Which company hired Ananya Bhat?", "How much of the budget is for lab equipment?", "Which professor got the best feedback?"],
+};
 
-export default function Assistant({ user, offline }: { user: User; offline: boolean }) {
+type Props = { user: User; documents: DocumentInfo[]; offline: boolean };
+
+export default function Assistant({ user, documents, offline }: Props) {
   const router = useRouter();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
-  const [log, setLog] = useState<AuditRow[] | null>(null);
-  const [logError, setLogError] = useState("");
+  const [view, setView] = useState<"ask" | "log">("ask");
+  const [showDocs, setShowDocs] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (entries.length) end.current?.scrollIntoView({ block: "end" });
+  }, [entries]);
 
   async function send(text: string) {
     const asked = text.trim();
     if (!asked || busy) return;
+    const id = entries.length;
     setBusy(true);
     setQuestion("");
-    let entry: Entry;
+    setEntries((old) => [...old, { id, question: asked }]);
+    let update: Partial<Entry>;
     try {
       const response = await fetch("/api/ask", {
         method: "POST",
@@ -31,118 +43,125 @@ export default function Assistant({ user, offline }: { user: User; offline: bool
       });
       const data = await response.json();
       if (response.status === 401) router.refresh();
-      entry = response.ok ? { question: asked, result: data } : { question: asked, error: data.error };
+      update = response.ok ? { result: data } : { error: data.error };
     } catch {
-      entry = { question: asked, error: "Could not reach the server." };
+      update = { error: "Could not reach the server." };
     }
-    setEntries((old) => [entry, ...old]);
+    setEntries((old) => old.map((entry) => (entry.id === id ? { ...entry, ...update } : entry)));
     setBusy(false);
   }
 
-  async function openLog() {
-    setLogError("");
-    try {
-      const response = await fetch("/api/audit");
-      if (!response.ok) throw new Error();
-      setLog(await response.json());
-    } catch {
-      setLogError("Could not load the audit log.");
-    }
-  }
-
   async function logout() {
-    await fetch("/api/logout", { method: "POST" });
+    await fetch("/api/logout", { method: "POST" }).catch(() => {});
     router.refresh();
   }
 
   return (
-    <main>
-      <header>
-        <h1>Secure RAG Assistant</h1>
-        <div className="row">
-          <span className="muted">{user.email}</span>
-          <span className="tag">{user.role}</span>
-          {user.role === "admin" && (
-            <button className="plain" onClick={() => (log ? setLog(null) : openLog())}>
-              {log ? "Back to questions" : "Audit log"}
-            </button>
-          )}
-          <button className="plain" onClick={logout}>Log out</button>
+    <div className="app" data-role={user.role}>
+      <aside>
+        <p className="brand">Secure RAG Assistant</p>
+        <div className="who">
+          <span className="role">{user.role}</span>
+          <span className="email">{user.email}</span>
         </div>
-      </header>
-
-      {offline && <p className="notice">Offline mode: answers come from simple word matching, not an AI model.</p>}
-      {logError && <p className="error" role="alert">{logError}</p>}
-
-      {log ? (
-        <AuditTable rows={log} />
-      ) : (
-        <>
-          <form className="row ask" onSubmit={(e) => { e.preventDefault(); send(question); }}>
-            <input
-              aria-label="Your question"
-              placeholder="Ask about the documents"
-              maxLength={500}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-            />
-            <button disabled={busy || !question.trim()}>{busy ? "Asking..." : "Ask"}</button>
-          </form>
-          <div className="row">
-            {EXAMPLES.map((example) => (
-              <button key={example} className="plain" disabled={busy} onClick={() => send(example)}>{example}</button>
-            ))}
+        <nav>
+          {user.role === "admin" && (
+            <>
+              <button aria-pressed={view === "ask"} onClick={() => setView("ask")}>Ask</button>
+              <button aria-pressed={view === "log"} onClick={() => setView("log")}>Audit log</button>
+            </>
+          )}
+          <button className="docs-toggle" aria-expanded={showDocs} onClick={() => setShowDocs(!showDocs)}>Files</button>
+          <button onClick={logout}>Log out</button>
+        </nav>
+        {documents.length > 0 && (
+          <div className={showDocs ? "docs open" : "docs"}>
+            <h2>You can read {documents.length} files</h2>
+            <ul>
+              {documents.map((d) => (
+                <li key={d.title}>{d.title}{d.adminOnly && <small>Admin only</small>}</li>
+              ))}
+            </ul>
           </div>
-          <div aria-live="polite">
-            {entries.map((entry, i) => <Answer key={entries.length - i} entry={entry} />)}
-          </div>
-        </>
-      )}
-    </main>
+        )}
+      </aside>
+
+      <main>
+        {offline && <p className="notice">Offline mode: answers come from simple word matching, not an AI model.</p>}
+        {view === "log" ? (
+          <AuditLog />
+        ) : (
+          <>
+            <div className="thread" aria-live="polite">
+              {!entries.length && (
+                <div className="welcome">
+                  <h1>What would you like to know?</h1>
+                  <p>Answers come only from the files your role can read, and each one shows its source.</p>
+                  <div className="examples">
+                    {EXAMPLES[user.role].map((example) => (
+                      <button key={example} onClick={() => send(example)}>{example}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {entries.map((entry) => <Exchange key={entry.id} entry={entry} />)}
+              <div ref={end} />
+            </div>
+            <form className="composer" onSubmit={(event) => { event.preventDefault(); send(question); }}>
+              <input
+                aria-label="Your question"
+                placeholder="Ask about the college documents"
+                maxLength={500}
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+              />
+              <button className="primary" disabled={busy || !question.trim()}>Ask</button>
+            </form>
+          </>
+        )}
+      </main>
+    </div>
   );
 }
 
-function Answer({ entry }: { entry: Entry }) {
+function Exchange({ entry: { question, result, error } }: { entry: Entry }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const toggle = (number: number) => setOpen(open === number ? null : number);
+  const shown = result?.sources.find((s) => s.number === open);
+
   return (
-    <article className="card">
-      <h2>{entry.question}</h2>
-      {entry.error && <p className="error">{entry.error}</p>}
-      {entry.result && (
-        <>
-          {entry.result.outcome === "blocked" && <span className="tag bad">Blocked</span>}
-          <p className="answer">{entry.result.answer}</p>
-          {entry.result.sources.map((s) => (
-            <details key={s.number}>
-              <summary>[{s.number}] {s.title}, {s.heading}</summary>
-              <p>{s.content}</p>
-            </details>
-          ))}
-        </>
+    <article>
+      <h2 className="question">{question}</h2>
+      {!result && !error && <p className="waiting">Searching your files...</p>}
+      {error && <p className="error">{error}</p>}
+      {result && (
+        <div className={`reply ${result.outcome}`}>
+          {result.outcome === "blocked" && <b className="flag">Blocked</b>}
+          <p className="answer"><AnswerText result={result} onCite={toggle} /></p>
+          {result.sources.length > 0 && (
+            <div className="sources">
+              {result.sources.map((s) => (
+                <button key={s.number} aria-expanded={open === s.number} onClick={() => toggle(s.number)}>
+                  <i className="cite">{s.number}</i>{s.title}: {s.heading}
+                </button>
+              ))}
+            </div>
+          )}
+          {shown && <blockquote>{shown.content}</blockquote>}
+        </div>
       )}
     </article>
   );
 }
 
-function AuditTable({ rows }: { rows: AuditRow[] }) {
-  if (!rows.length) return <p className="muted">No questions have been asked yet.</p>;
-  return (
-    <div className="scroll">
-      <table>
-        <thead>
-          <tr><th>Time</th><th>User</th><th>Question</th><th>Outcome</th><th>Sources</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
-              <td>{new Date(row.created_at).toLocaleString()}</td>
-              <td>{row.user_email}</td>
-              <td>{row.question}</td>
-              <td><span className={row.outcome === "blocked" ? "tag bad" : "tag"}>{LABELS[row.outcome]}</span></td>
-              <td>{row.sources.join(", ")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+/** Turns [1] and [1, 2] in the answer into buttons that open the source. */
+function AnswerText({ result, onCite }: { result: AskResult; onCite: (number: number) => void }) {
+  return result.answer.split(/(\[[\d,\s]+\])/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    return part.slice(1, -1).split(",").map(Number)
+      .filter((n) => result.sources.some((s) => s.number === n))
+      .map((n) => (
+        <button key={`${i}-${n}`} className="cite" aria-label={`Show source ${n}`} onClick={() => onCite(n)}>{n}</button>
+      ));
+  });
 }

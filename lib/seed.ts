@@ -4,12 +4,7 @@ import bcrypt from "bcryptjs";
 import { embedDocuments, embedModelName } from "./ai";
 import { chunkBody, parseDocument } from "./chunk";
 import { exec, query } from "./db";
-
-// Public on purpose: these accounts only ever see fake data.
-export const DEMO_USERS = [
-  { email: "student@demo.test", password: "student-demo", role: "student" },
-  { email: "admin@demo.test", password: "admin-demo", role: "admin" },
-];
+import { DEMO_USERS } from "./demo-users";
 
 /** Creates the tables, the demo users and the document chunks. Safe to run again; the audit log is kept. */
 export async function seed(root = process.cwd()): Promise<number> {
