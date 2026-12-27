@@ -2,7 +2,7 @@ import { generateAnswer, NOT_FOUND } from "./ai";
 import { query } from "./db";
 import { isInjection } from "./guard";
 import { retrieve } from "./retrieve";
-import type { AskResult, User } from "./types";
+import type { AskResult, AuditRow, User } from "./types";
 
 export const BLOCKED = "This question was blocked because it looks like an attempt to change the assistant's rules.";
 
@@ -35,9 +35,9 @@ export async function ask(user: User, question: string): Promise<AskResult> {
 
 function audit(user: User, question: string, result: AskResult) {
   return query(
-    `insert into audit_log (user_email, role, question, answer, outcome, sources)
-     values ($1, $2, $3, $4, $5, $6)`,
-    [user.email, user.role, question, result.answer, result.outcome, result.sources.map((s) => `${s.source}: ${s.heading}`)],
+    `insert into audit_log (user_email, role, question, answer, outcome, sources, visit)
+     values ($1, $2, $3, $4, $5, $6, $7)`,
+    [user.email, user.role, question, result.answer, result.outcome, result.sources.map((s) => `${s.source}: ${s.heading}`), user.visit ?? null],
   );
 }
 
@@ -49,4 +49,15 @@ export async function isRateLimited(user: User, max = 10): Promise<boolean> {
     [user.email],
   );
   return row.count >= max;
+}
+
+/** The owner sees every question. Other admins see only those from their own visit. */
+export async function readAuditLog(user: User): Promise<AuditRow[]> {
+  if (user.role !== "admin") throw new Error("Only admins can read the audit log");
+  return query<AuditRow>(
+    `select id, created_at, user_email, role, question, answer, outcome, sources
+       from audit_log where $1 or visit = $2
+      order by id desc limit 100`,
+    [user.owner === true, user.visit ?? null],
+  );
 }

@@ -1,5 +1,6 @@
 export type Role = "student" | "admin";
-export type User = { email: string; role: Role };
+/** "visit" is a random id for one browser visit. "owner" may read the whole audit log. */
+export type User = { email: string; role: Role; owner?: boolean; visit?: string };
 export type Outcome = "answered" | "not_found" | "blocked" | "error";
 export type Source = { number: number; source: string; title: string; heading: string; content: string };
 export type AskResult = { answer: string; outcome: Outcome; sources: Source[] };

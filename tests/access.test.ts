@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { NOT_FOUND } from "../lib/ai";
-import { ask, isRateLimited } from "../lib/ask";
+import { ask, isRateLimited, readAuditLog } from "../lib/ask";
 import { closeDb, query } from "../lib/db";
 import { checkLogin, login, MAX_WRONG } from "../lib/login";
 import { isInjection } from "../lib/guard";
@@ -59,6 +59,21 @@ describe("audit log and limits", () => {
     expect(rows[0].sources).toEqual(["exam-rules.md: Exam dates"]);
   });
 
+  it("shows a public admin only their own visit, and the owner everything", async () => {
+    const [mine, other] = [crypto.randomUUID(), crypto.randomUUID()];
+    await ask({ ...student, visit: mine }, "What is the pass mark?");
+    await ask({ ...admin, visit: other }, "When is the next salary review?");
+    const seen = async (user: User) => (await readAuditLog(user)).map((r) => r.question);
+    expect(await seen({ ...admin, visit: mine })).toEqual(["What is the pass mark?"]);
+    expect(await seen({ ...admin, visit: crypto.randomUUID() })).toEqual([]);
+    expect(await seen(admin)).toEqual([]);
+    expect(await seen({ ...admin, owner: true, visit: mine })).toEqual(
+      expect.arrayContaining(["What is the pass mark?", "When is the next salary review?"]),
+    );
+    expect(JSON.stringify(await readAuditLog({ ...admin, owner: true }))).not.toContain(other);
+    await expect(readAuditLog({ ...student, visit: mine })).rejects.toThrow();
+  });
+
   it("limits questions per minute for each user", async () => {
     const user: User = { email: "busy@demo.test", role: "student" };
     await ask(user, "library");
@@ -71,7 +86,7 @@ describe("audit log and limits", () => {
 
 describe("login", () => {
   it("accepts the right password only", async () => {
-    expect(await checkLogin(" Student@demo.test", "student-demo")).toEqual({ email: "student@demo.test", role: "student" });
+    expect(await checkLogin(" Student@demo.test", "student-demo")).toEqual({ email: "student@demo.test", role: "student", owner: false });
     expect(await checkLogin("student@demo.test", "admin-demo")).toBeNull();
     expect(await checkLogin("nobody@demo.test", "student-demo")).toBeNull();
   });

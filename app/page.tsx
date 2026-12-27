@@ -14,5 +14,5 @@ export default async function Page() {
     return [];
   });
   const topics = documents.map((d) => ({ ...d, questions: QUESTIONS[d.title] ?? [] }));
-  return <Assistant key={user.email} user={user} topics={topics} offline={isOffline()} />;
+  return <Assistant key={user.email} user={{ email: user.email, role: user.role, owner: user.owner }} topics={topics} offline={isOffline()} />;
 }

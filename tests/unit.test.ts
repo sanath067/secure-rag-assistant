@@ -3,7 +3,7 @@ import { SignJWT } from "jose";
 import { describe, expect, it } from "vitest";
 import { chunkBody, parseDocument } from "../lib/chunk";
 import { isInjection } from "../lib/guard";
-import { createToken, readToken } from "../lib/session";
+import { createToken, readToken, visitId } from "../lib/session";
 
 describe("documents", () => {
   it("reads the title and roles", () => {
@@ -41,12 +41,17 @@ describe("injection guard", () => {
 });
 
 describe("login token", () => {
-  const user = { email: "a@b.test", role: "student" as const };
+  const user = { email: "a@b.test", role: "student" as const, owner: false, visit: crypto.randomUUID() };
   const sign = (secret: string, role: string, expires: string) =>
-    new SignJWT({ role }).setProtectedHeader({ alg: "HS256" }).setSubject("a@b.test")
+    new SignJWT({ role, visit: user.visit }).setProtectedHeader({ alg: "HS256" }).setSubject("a@b.test")
       .setExpirationTime(expires).sign(new TextEncoder().encode(secret));
 
   it("round-trips a user", async () => expect(await readToken(await createToken(user))).toEqual(user));
+  it("never marks a student as owner, and keeps only valid visit ids", async () => {
+    expect((await readToken(await createToken({ ...user, owner: true })))?.owner).toBe(false);
+    expect(visitId(user.visit)).toBe(user.visit);
+    expect(visitId("' or 1=1")).not.toContain("'");
+  });
   it("rejects forged, expired, malformed and unknown-role tokens", async () => {
     const secret = process.env.JWT_SECRET!;
     expect(await readToken(await sign("another-secret-that-is-32-characters-long", "admin", "1h"))).toBeNull();

@@ -13,7 +13,7 @@ export async function seed(root = process.cwd()): Promise<number> {
   for (const user of DEMO_USERS) {
     await query(
       `insert into users (email, password_hash, role) values ($1, $2, $3)
-       on conflict (email) do update set password_hash = excluded.password_hash, role = excluded.role`,
+       on conflict (email) do update set password_hash = excluded.password_hash, role = excluded.role, is_owner = false`,
       [user.email, await bcrypt.hash(user.password, 10), user.role],
     );
   }

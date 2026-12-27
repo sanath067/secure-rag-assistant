@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { query } from "./db";
-import type { User } from "./types";
+import type { Role, User } from "./types";
 
 export const MAX_WRONG = 5;
 const WINDOW = "15 minutes";
@@ -12,12 +12,12 @@ const DUMMY_HASH = bcrypt.hashSync("no-such-user", 10);
 const normalize = (email: string) => email.trim().toLowerCase().slice(0, 254);
 
 export async function checkLogin(email: string, password: string): Promise<User | null> {
-  const [user] = await query<User & { password_hash: string }>(
-    "select email, role, password_hash from users where email = $1",
+  const [user] = await query<{ email: string; role: Role; is_owner: boolean; password_hash: string }>(
+    "select email, role, is_owner, password_hash from users where email = $1",
     [normalize(email)],
   );
   const ok = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
-  return user && ok ? { email: user.email, role: user.role } : null;
+  return user && ok ? { email: user.email, role: user.role, owner: user.is_owner } : null;
 }
 
 /**

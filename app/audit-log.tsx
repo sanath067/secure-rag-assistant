@@ -5,7 +5,7 @@ import type { AuditRow, Outcome } from "@/lib/types";
 
 const LABELS: Record<Outcome, string> = { answered: "Answered", not_found: "Not found", blocked: "Blocked", error: "Error" };
 
-export default function AuditLog() {
+export default function AuditLog({ owner }: { owner: boolean }) {
   const [rows, setRows] = useState<AuditRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Outcome | "all">("all");
@@ -25,7 +25,11 @@ export default function AuditLog() {
   return (
     <section className="log">
       <h1>Audit log</h1>
-      <p className="muted">Who asked what, and what happened. Shows the latest 100 questions.</p>
+      <p className="muted">
+        {owner
+          ? "Everyone's questions, and what happened. Shows the latest 100."
+          : "The questions from your visit, as a student or an admin. Only the site owner can see other people's questions."}
+      </p>
       {failed && <p className="error" role="alert">Could not load the audit log. Open it again to retry.</p>}
       {!rows && !failed && <p className="waiting">Loading...</p>}
       {rows && (
@@ -38,6 +42,7 @@ export default function AuditLog() {
               </button>
             ))}
           </div>
+          {!rows.length && <p className="muted">You have not asked anything yet. Ask a question, then come back here.</p>}
           <div className="scroll">
             <table>
               <thead>

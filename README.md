@@ -29,7 +29,7 @@ flowchart LR
 - **Role filter before the model.** The role comes from the signed login token, and the filter is part of the SQL search. Restricted text never leaves the database, so the model cannot leak it.
 - **Injection check.** Known trick phrases are blocked first. This is an extra layer, because wording can always be changed. The role filter is what protects the data.
 - **Same reply for "missing" and "not allowed".** Students cannot find out that a restricted document exists.
-- **Audit log.** Every accepted question is saved with its user, outcome and sources. If saving fails, no answer is returned. Admins can read the log in the app.
+- **Audit log.** Every accepted question is saved with its user, outcome and sources. If saving fails, no answer is returned. The admin demo login is public, so it only shows questions from the visitor's own visit. A private owner account sees everything.
 - **Password guessing.** After 5 wrong passwords for an email from one connection, further tries are refused for 15 minutes. Other people using the same account are not locked out.
 - **Login.** Passwords are hashed with bcrypt. Sessions are signed tokens in an HTTP-only cookie that expire after one hour.
 
@@ -54,6 +54,8 @@ cp .env.example .env.local   # then fill in JWT_SECRET and GEMINI_API_KEY
 npm run seed
 npm run dev
 ```
+
+To read the whole audit log, create a private owner account with `npm run owner`. It asks for an email and a password.
 
 Without `DATABASE_URL`, development uses a local database in `.data/`. Only one process can use it at a time, so stop `npm run dev` before running `seed` or `eval`.
 

@@ -28,6 +28,10 @@ create table if not exists audit_log (
   outcome text not null check (outcome in ('answered', 'not_found', 'blocked', 'error')),
   sources text[] not null default '{}'
 );
+-- Which browser visit asked. The public demo admin only sees its own visit.
+alter table audit_log add column if not exists visit uuid;
+-- The owner is an admin who can read the whole audit log. See scripts/owner.ts.
+alter table users add column if not exists is_owner boolean not null default false;
 create index if not exists audit_log_user_time on audit_log (user_email, created_at desc);
 
 -- Recent wrong logins. "client" is a keyed hash of the IP address, not the address.

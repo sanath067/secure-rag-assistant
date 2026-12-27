@@ -95,7 +95,7 @@ export default function Assistant({ user, topics, offline }: Props) {
       <main>
         {offline && <p className="notice">Offline mode: answers come from simple word matching, not an AI model.</p>}
         {view === "log" ? (
-          <AuditLog />
+          <AuditLog owner={user.owner === true} />
         ) : (
           <>
             <div className="thread" aria-live="polite">

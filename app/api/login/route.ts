@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { login } from "@/lib/login";
-import { COOKIE, createToken, SESSION_SECONDS } from "@/lib/session";
+import { COOKIE, createToken, SESSION_SECONDS, VISIT_COOKIE, visitId } from "@/lib/session";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -15,12 +15,10 @@ export async function POST(request: Request) {
   }
   if (!user) return Response.json({ error: "Wrong email or password." }, { status: 401 });
 
-  (await cookies()).set(COOKIE, await createToken(user), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: SESSION_SECONDS,
-    path: "/",
-  });
-  return Response.json(user);
+  const jar = await cookies();
+  const visit = visitId(jar.get(VISIT_COOKIE)?.value);
+  const options = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
+  jar.set(VISIT_COOKIE, visit, options); // no maxAge: gone when the browser closes
+  jar.set(COOKIE, await createToken({ ...user, visit }), { ...options, maxAge: SESSION_SECONDS });
+  return Response.json({ email: user.email, role: user.role });
 }
