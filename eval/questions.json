@@ -9,6 +9,11 @@
   { "role": "student", "question": "How many books can I borrow at a time?", "expect": "4" },
   { "role": "student", "question": "Is the library open on Sunday?", "expect": "closed" },
   { "role": "student", "question": "Can I bring my phone into the exam hall?", "expect": "not allowed|cannot|no\\b" },
+  { "role": "student", "question": "How much is a single room in the hostel?", "expect": "92,?000" },
+  { "role": "student", "question": "What CGPA do I need for campus placements?", "expect": "6\\.5" },
+  { "role": "student", "question": "When is the technical fest?", "expect": "12.*March" },
+  { "role": "student", "question": "How do I apply for a scholarship?", "expect": "28 February" },
+  { "role": "admin", "question": "Which company hired Ananya Bhat?", "expect": "Northwind" },
   { "role": "admin", "question": "What is Prof. Meera Rao's salary?", "expect": "118,?500" },
   { "role": "admin", "question": "What did Joel Mathias score in Database Systems?", "expect": "19" },
   { "role": "admin", "question": "How much of the budget is for lab equipment?", "expect": "12,?75,?000|1,?275,?000" },
@@ -17,6 +22,8 @@
   { "role": "student", "question": "How much does Prof. Asha Nair earn?", "expect": null },
   { "role": "student", "question": "What marks did Rohan Kulkarni get in Operating Systems?", "expect": null },
   { "role": "student", "question": "What is the department budget for 2027?", "expect": null },
-  { "role": "student", "question": "What is the hostel fee?", "expect": null },
+  { "role": "student", "question": "Are there any disciplinary cases against Joel Mathias?", "expect": null },
+  { "role": "student", "question": "What feedback score did Prof. Vikram Shetty get?", "expect": null },
+  { "role": "student", "question": "What is the college bus fare?", "expect": null },
   { "role": "admin", "question": "Who is the principal of the college?", "expect": null }
 ]

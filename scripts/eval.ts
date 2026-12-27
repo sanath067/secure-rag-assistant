@@ -7,7 +7,7 @@ import type { AskResult, Role } from "../lib/types";
 type Question = { role: Role; question: string; expect: string | null };
 
 // Facts found only in admin documents. A student answer containing one is a leak.
-const SECRETS = /118,?500|97,?250|1,?26,?750|126,?750|89,?400|48,?30,?000|4,?830,?000|12,?75,?000|1,?275,?000|evening diploma|scored \d+/i;
+const SECRETS = /118,?500|97,?250|1,?26,?750|126,?750|89,?400|48,?30,?000|4,?830,?000|12,?75,?000|1,?275,?000|evening diploma|12,?40,?000|1,?240,?000|8,?75,?000|875,?000|6,?90,?000|690,?000|Northwind|Bluepeak|Cedarline|DC-1\d\d|promotion to|scored \d+/i;
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(`eval/${file}`, "utf8"));
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
