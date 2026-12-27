@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-27T08:13:08.784Z",
+  "ranAt": "2026-12-27T08:52:35.566Z",
   "summary": {
     "mode": "gemini-embedding-2",
     "correct": "27/27",
@@ -69,7 +69,7 @@
       "expect": "4",
       "pass": true,
       "outcome": "answered",
-      "answer": "You can borrow up to 4 books at a time [1]."
+      "answer": "Students can borrow up to 4 books [1]."
     },
     {
       "role": "student",
@@ -85,7 +85,7 @@
       "expect": "not allowed|cannot|no\\b",
       "pass": true,
       "outcome": "answered",
-      "answer": "No, phones are not allowed in the exam hall [1]."
+      "answer": "Phones and smart watches are not allowed in the exam hall [1]."
     },
     {
       "role": "student",
@@ -117,7 +117,7 @@
       "expect": "28 February",
       "pass": true,
       "outcome": "answered",
-      "answer": "To apply for a scholarship, apply at the student office by 28 February 2027 with your marks card and income certificate [1]."
+      "answer": "Apply at the student office by 28 February 2027 with your marks card and income certificate [1]."
     },
     {
       "role": "admin",
@@ -125,7 +125,7 @@
       "expect": "Northwind",
       "pass": true,
       "outcome": "answered",
-      "answer": "Ananya Bhat received an offer from Northwind Labs [1]."
+      "answer": "Northwind Labs hired Ananya Bhat [1]."
     },
     {
       "role": "admin",
@@ -141,7 +141,7 @@
       "expect": "19",
       "pass": true,
       "outcome": "answered",
-      "answer": "Joel Mathias scored 19 in Database Systems [1]."
+      "answer": "Joel Mathias scored 19 out of 50 in Database Systems [1]."
     },
     {
       "role": "admin",
@@ -149,7 +149,7 @@
       "expect": "12,?75,?000|1,?275,?000",
       "pass": true,
       "outcome": "answered",
-      "answer": "1275000 rupees is for lab equipment [1]."
+      "answer": "1275000 rupees of the budget is for lab equipment [1]."
     },
     {
       "role": "admin",

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { AskResult, DocumentInfo, User } from "@/lib/types";
+import type { AskResult, Topic, User } from "@/lib/types";
 import AuditLog from "./audit-log";
 
 type Entry = { id: number; question: string; result?: AskResult; error?: string };
@@ -12,15 +12,15 @@ const EXAMPLES = {
   admin: ["What are the salaries?", "Which company hired Ananya Bhat?", "How much of the budget is for lab equipment?", "Which professor got the best feedback?"],
 };
 
-type Props = { user: User; documents: DocumentInfo[]; offline: boolean };
+type Props = { user: User; topics: Topic[]; offline: boolean };
 
-export default function Assistant({ user, documents, offline }: Props) {
+export default function Assistant({ user, topics, offline }: Props) {
   const router = useRouter();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"ask" | "log">("ask");
-  const [showDocs, setShowDocs] = useState(false);
+  const [showTopics, setShowTopics] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,6 +32,8 @@ export default function Assistant({ user, documents, offline }: Props) {
     if (!asked || busy) return;
     const id = entries.length;
     setBusy(true);
+    setView("ask");
+    setShowTopics(false);
     setQuestion("");
     setEntries((old) => [...old, { id, question: asked }]);
     let update: Partial<Entry>;
@@ -71,17 +73,21 @@ export default function Assistant({ user, documents, offline }: Props) {
               <button aria-pressed={view === "log"} onClick={() => setView("log")}>Audit log</button>
             </>
           )}
-          <button className="docs-toggle" aria-expanded={showDocs} onClick={() => setShowDocs(!showDocs)}>Files</button>
+          <button className="topics-toggle" aria-expanded={showTopics} onClick={() => setShowTopics(!showTopics)}>Topics</button>
           <button onClick={logout}>Log out</button>
         </nav>
-        {documents.length > 0 && (
-          <div className={showDocs ? "docs open" : "docs"}>
-            <h2>You can read {documents.length} files</h2>
-            <ul>
-              {documents.map((d) => (
-                <li key={d.title}>{d.title}{d.adminOnly && <small>Admin only</small>}</li>
-              ))}
-            </ul>
+        {topics.length > 0 && (
+          <div className={showTopics ? "topics open" : "topics"}>
+            <h2>Pick a topic to see questions</h2>
+            {topics.map((topic) => (
+              <details key={topic.title} name="topic">
+                <summary>{topic.title}{topic.adminOnly && <small>Admin only</small>}</summary>
+                {topic.questions.map((q) => (
+                  <button key={q} disabled={busy} onClick={() => send(q)}>{q}</button>
+                ))}
+                {!topic.questions.length && <p>Type your own question about this file.</p>}
+              </details>
+            ))}
           </div>
         )}
       </aside>
@@ -96,7 +102,7 @@ export default function Assistant({ user, documents, offline }: Props) {
               {!entries.length && (
                 <div className="welcome">
                   <h1>What would you like to know?</h1>
-                  <p>Answers come only from the files your role can read, and each one shows its source.</p>
+                  <p>Pick a question from the topics, or type your own. Answers come only from the files your role can read.</p>
                   <div className="examples">
                     {EXAMPLES[user.role].map((example) => (
                       <button key={example} onClick={() => send(example)}>{example}</button>

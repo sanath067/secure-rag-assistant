@@ -1,5 +1,6 @@
 import { isOffline } from "@/lib/ai";
 import { currentUser } from "@/lib/current-user";
+import { QUESTIONS } from "@/lib/questions";
 import { listDocuments } from "@/lib/retrieve";
 import Assistant from "./assistant";
 import LoginForm from "./login-form";
@@ -12,5 +13,6 @@ export default async function Page() {
     console.error("could not list documents", error);
     return [];
   });
-  return <Assistant key={user.email} user={user} documents={documents} offline={isOffline()} />;
+  const topics = documents.map((d) => ({ ...d, questions: QUESTIONS[d.title] ?? [] }));
+  return <Assistant key={user.email} user={user} topics={topics} offline={isOffline()} />;
 }

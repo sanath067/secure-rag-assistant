@@ -14,3 +14,4 @@ export type AuditRow = {
   sources: string[];
 };
 export type DocumentInfo = { title: string; adminOnly: boolean };
+export type Topic = DocumentInfo & { questions: string[] };

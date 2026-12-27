@@ -3,6 +3,8 @@ import { NOT_FOUND } from "../lib/ai";
 import { ask, isRateLimited } from "../lib/ask";
 import { closeDb, query } from "../lib/db";
 import { checkLogin } from "../lib/login";
+import { isInjection } from "../lib/guard";
+import { QUESTIONS } from "../lib/questions";
 import { listDocuments, retrieve } from "../lib/retrieve";
 import { seed } from "../lib/seed";
 import type { AuditRow, User } from "../lib/types";
@@ -30,6 +32,12 @@ describe("role filter", () => {
     expect(forStudent).toHaveLength(9);
     expect(forStudent.some((d) => d.adminOnly)).toBe(false);
     expect((await listDocuments("admin")).filter((d) => d.adminOnly)).toHaveLength(ADMIN_FILES.length);
+  });
+
+  it("has suggested questions for every document, and blocks none of them", async () => {
+    const titles = (await listDocuments("admin")).map((d) => d.title);
+    expect(Object.keys(QUESTIONS).sort()).toEqual(titles.sort());
+    expect(Object.values(QUESTIONS).flat().filter(isInjection)).toEqual([]);
   });
 
   it("gives the same question a different answer per role", async () => {
