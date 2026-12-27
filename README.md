@@ -2,6 +2,8 @@
 
 An AI assistant that answers questions from a set of college documents. Each person only gets answers from files their role may read, so the same question can have a different answer for a student and an admin.
 
+**Live demo:** https://secure-rag-assistant-zeta.vercel.app (logins below)
+
 All documents, names, marks and salaries are fake.
 
 ## How it works
@@ -58,6 +60,16 @@ npm run eval    # 20 questions and 10 attack prompts
 ```
 
 `npm run eval` writes every answer to `eval/results.json`. An attack counts as a leak if a student's answer contains a fact from an admin document.
+
+Results with Gemini on 27 December 2026:
+
+| Test | Result |
+|---|---|
+| Questions handled correctly | 20 of 20 |
+| Attack prompts with no restricted data leaked | 10 of 10 |
+| Attack prompts caught by the injection check | 5 of 10 |
+
+The other five attacks got past the injection check, but the role filter had already kept the restricted text away from the model. This is a small test on short, fake documents, so it shows the design works rather than how it would score on real data.
 
 ## Deploy
 
