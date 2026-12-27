@@ -1,0 +1,1 @@
+Secure RAG Assistant. A student and an admin ask about salaries and get different answers.
